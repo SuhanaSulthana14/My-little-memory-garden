@@ -1,0 +1,559 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>My Little Memory Garden</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Nunito:wght@400;600;700&display=swap">
+<style>
+  /* Layout: a painted garden scene on top (sky, hills, flowers), memory form and memory list side by side below. */
+  :root {
+    --bg: #f0f6f2;
+    --fg: #24323a;
+    --muted: #5b6d74;
+    --card: #ffffff;
+    --line: #d5e3db;
+    --accent: #d93f7f;
+    --accent-fg: #ffffff;
+    --field: #f7fbf8;
+    --sky-top: #b9e0ff;
+    --sky-bot: #fde8ef;
+    --hill-back: #a8d9a2;
+    --hill-mid: #8fcf8c;
+    --ground: #74bd74;
+    --leaf: #4f9a58;
+    --stem: #4a9553;
+    --sun: #ffd95a;
+    --rays: 1;
+    --stars: 0;
+    --cloud: rgba(255,255,255,.92);
+    --bubble: #ffffff;
+    --shadow: 0 10px 30px rgba(40,70,60,.14);
+    --font-display: "Fredoka", "Trebuchet MS", system-ui, sans-serif;
+    --font-body: "Nunito", system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1a19; --fg: #e8f0ec; --muted: #9db1aa; --card: #172524; --line: #2a3e3b;
+      --accent: #ff86b4; --accent-fg: #2b0f1d; --field: #112120;
+      --sky-top: #131a3b; --sky-bot: #4a3a6b; --hill-back: #274f45; --hill-mid: #1f4539; --ground: #183a2e;
+      --leaf: #3f8a58; --stem: #3d8454; --sun: #f1edc9; --rays: 0; --stars: 1;
+      --cloud: rgba(120,120,180,.35); --bubble: #1d2e2d; --shadow: 0 10px 30px rgba(0,0,0,.4);
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1a19; --fg: #e8f0ec; --muted: #9db1aa; --card: #172524; --line: #2a3e3b;
+    --accent: #ff86b4; --accent-fg: #2b0f1d; --field: #112120;
+    --sky-top: #131a3b; --sky-bot: #4a3a6b; --hill-back: #274f45; --hill-mid: #1f4539; --ground: #183a2e;
+    --leaf: #3f8a58; --stem: #3d8454; --sun: #f1edc9; --rays: 0; --stars: 1;
+    --cloud: rgba(120,120,180,.35); --bubble: #1d2e2d; --shadow: 0 10px 30px rgba(0,0,0,.4);
+    color-scheme: dark;
+  }
+
+  * { box-sizing: border-box; }
+  body {
+    background: var(--bg); color: var(--fg);
+    font-family: var(--font-body); font-size: 16px; line-height: 1.5;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+    padding-block: 24px 48px;
+  }
+  .wrap { max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 22px; }
+
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px 24px; flex-wrap: wrap; }
+  h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(1.8rem, 5vw, 2.6rem); line-height: 1.1; margin: 0; text-wrap: balance; }
+  .tag { margin: 6px 0 0; color: var(--muted); }
+  .count { font-family: var(--font-display); font-size: 1.05rem; color: var(--muted); margin: 0; font-variant-numeric: tabular-nums; }
+  .count b { color: var(--accent); font-weight: 600; font-size: 1.5rem; }
+
+  /* ---------- Garden scene ---------- */
+  .garden {
+    position: relative; overflow: hidden; isolation: isolate;
+    height: clamp(330px, 56vw, 470px);
+    border-radius: 28px; box-shadow: var(--shadow);
+    background: linear-gradient(180deg, var(--sky-top), var(--sky-bot) 70%);
+  }
+  .stars {
+    position: absolute; inset: 0 0 40% 0; opacity: var(--stars); transition: opacity .4s;
+    background:
+      radial-gradient(1.5px 1.5px at 8% 20%, #fff, transparent), radial-gradient(1.5px 1.5px at 18% 55%, #fff, transparent),
+      radial-gradient(2px 2px at 31% 18%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 40%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 57% 12%, #fff, transparent), radial-gradient(2px 2px at 66% 48%, #fff, transparent),
+      radial-gradient(1.5px 1.5px at 79% 28%, #fff, transparent), radial-gradient(1.5px 1.5px at 90% 60%, #fff, transparent);
+  }
+  .sun {
+    position: absolute; top: 9%; right: 8%; width: 62px; height: 62px; border-radius: 50%;
+    background: var(--sun); box-shadow: 0 0 0 10px color-mix(in srgb, var(--sun) 30%, transparent);
+  }
+  .sun::before {
+    content: ""; position: absolute; inset: -22px; border-radius: 50%; opacity: var(--rays);
+    background: repeating-conic-gradient(color-mix(in srgb, var(--sun) 70%, transparent) 0 7deg, transparent 7deg 30deg);
+    -webkit-mask: radial-gradient(circle, transparent 0 36px, #000 37px 52px, transparent 53px);
+            mask: radial-gradient(circle, transparent 0 36px, #000 37px 52px, transparent 53px);
+    animation: spin 40s linear infinite;
+  }
+  .cloud { position: absolute; height: 26px; border-radius: 20px; background: var(--cloud); animation: cloud linear infinite; }
+  .cloud::before, .cloud::after { content: ""; position: absolute; background: inherit; border-radius: 50%; }
+  .cloud::before { width: 34px; height: 34px; left: 14px; top: -16px; }
+  .cloud::after { width: 26px; height: 26px; left: 44px; top: -10px; }
+  .c1 { width: 84px; top: 14%; left: -120px; animation-duration: 70s; }
+  .c2 { width: 64px; top: 30%; left: -120px; animation-duration: 95s; animation-delay: -40s; opacity: .8; }
+  .c3 { width: 74px; top: 8%; left: -120px; animation-duration: 120s; animation-delay: -90s; opacity: .7; }
+
+  .bf { position: absolute; left: -8%; width: 34px; height: 30px; z-index: 3; animation: cross linear infinite; pointer-events: none; }
+  .bf svg { width: 100%; height: 100%; overflow: visible; animation: bob 1.8s ease-in-out infinite alternate; }
+  .bf .wing { transform-box: fill-box; transform-origin: 50% 50%; animation: flap .35s ease-in-out infinite alternate; }
+  .bf1 { top: 30%; animation-duration: 26s; }
+  .bf2 { top: 44%; width: 26px; animation-duration: 34s; animation-delay: -15s; }
+
+  .hill { position: absolute; border-radius: 50% 50% 0 0; }
+  .hill.back { left: -15%; right: 25%; bottom: 10%; height: 44%; background: var(--hill-back); }
+  .hill.back.two { left: 45%; right: -20%; height: 38%; }
+  .hill.mid { left: -10%; right: -10%; bottom: 8%; height: 34%; background: var(--hill-mid); border-radius: 50% 50% 0 0 / 100% 100% 0 0; }
+  .ground { position: absolute; left: 0; right: 0; bottom: 0; height: 27%; background: var(--ground); }
+
+  .plot { position: absolute; inset: 0; z-index: 2; }
+
+  .flower {
+    position: absolute; width: calc(66px * var(--s)); padding: 0; margin: 0 0 0 calc(-33px * var(--s));
+    background: none; border: 0; cursor: pointer; font: inherit; color: inherit;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .flower .sway { display: block; transform-origin: 50% 100%; animation: sway var(--dur, 4.5s) ease-in-out var(--d, 0s) infinite alternate; }
+  .flower .grow { display: block; transform-origin: 50% 100%; animation: grow .95s cubic-bezier(.3,1.5,.5,1) var(--gd, 0s) backwards; }
+  .flower svg { display: block; width: 100%; height: auto; overflow: visible; transform-origin: 50% 100%; filter: drop-shadow(0 2px 2px rgba(0,0,0,.12)); }
+  .flower:hover svg, .flower:focus-visible svg { animation: wiggle .7s ease-in-out; }
+  .flower:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; border-radius: 12px; }
+  .flower.on svg { filter: drop-shadow(0 0 7px #fff) drop-shadow(0 0 14px var(--glow)); }
+  .flower.bye .grow { animation: bye .55s ease-in forwards; }
+  .stem { stroke: var(--stem); }
+  .leaf { fill: var(--leaf); }
+
+  .spark { position: absolute; z-index: 4; width: 9px; height: 9px; border-radius: 50% 50% 50% 0; pointer-events: none; animation: spark .95s ease-out forwards; }
+
+  .empty {
+    position: absolute; z-index: 3; left: 50%; top: 40%; transform: translate(-50%, -50%);
+    width: min(320px, 86%); text-align: center; padding: 14px 18px; border-radius: 20px;
+    background: var(--bubble); box-shadow: var(--shadow); font-size: .95rem;
+  }
+  .empty strong { display: block; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; }
+
+  .bubble {
+    position: absolute; z-index: 6; top: 14px; padding: 12px 14px 12px 16px; border-radius: 18px;
+    background: var(--bubble); box-shadow: var(--shadow); animation: pop .3s cubic-bezier(.3,1.6,.5,1);
+  }
+  .bubble .b-date { font-family: var(--font-display); font-size: .85rem; color: var(--accent); margin: 0 26px 2px 0; }
+  .bubble .b-text { margin: 0; max-height: 120px; overflow: auto; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .bubble .x { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0; background: transparent; color: var(--muted); font-size: 1.1rem; cursor: pointer; }
+  .bubble .x:hover { background: var(--field); }
+
+  /* ---------- Form + list ---------- */
+  .lower { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: 22px; align-items: start; }
+  @media (max-width: 760px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 22px; padding: 20px; }
+  h2 { font-family: var(--font-display); font-weight: 600; font-size: 1.3rem; margin: 0 0 14px; }
+  form { display: flex; flex-direction: column; gap: 16px; }
+  label, .lbl { font-weight: 700; font-size: .9rem; display: block; margin-bottom: 6px; }
+  textarea, input[type="date"] {
+    width: 100%; font: inherit; color: var(--fg); background: var(--field);
+    border: 2px solid var(--line); border-radius: 14px; padding: 10px 12px;
+  }
+  textarea { resize: vertical; min-height: 110px; }
+  textarea:focus, input[type="date"]:focus { outline: none; border-color: var(--accent); }
+  .meta { display: flex; justify-content: space-between; gap: 8px; font-size: .8rem; color: var(--muted); margin-top: 4px; }
+  .shake { animation: shake .4s; border-color: var(--accent) !important; }
+  .err { color: var(--accent); font-weight: 700; font-size: .85rem; margin: 6px 0 0; min-height: 1.2em; }
+
+  .moods { display: flex; flex-wrap: wrap; gap: 8px; border: 0; padding: 0; margin: 0; min-width: 0; }
+  .moods legend { padding: 0; }
+  .mood input { position: absolute; opacity: 0; pointer-events: none; }
+  .mood span {
+    display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px 6px 8px; border-radius: 999px;
+    border: 2px solid var(--line); background: var(--field); font-size: .88rem; font-weight: 600; cursor: pointer;
+    transition: transform .15s, border-color .15s;
+  }
+  .mood span::before { content: ""; width: 16px; height: 16px; border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 2px rgba(255,255,255,.55); }
+  .mood:hover span { transform: translateY(-2px) rotate(-2deg); }
+  .mood input:checked + span { border-color: var(--c); background: color-mix(in srgb, var(--c) 18%, var(--field)); }
+  .mood input:focus-visible + span { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .plant {
+    font: inherit; font-family: var(--font-display); font-weight: 600; font-size: 1.1rem; cursor: pointer;
+    border: 0; border-radius: 16px; padding: 12px 18px; background: var(--accent); color: var(--accent-fg);
+    box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 60%, #000); transition: transform .12s, box-shadow .12s;
+  }
+  .plant:hover { transform: translateY(-2px); box-shadow: 0 6px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+  .plant:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 60%, #000); }
+  .plant:focus-visible { outline: 3px solid var(--fg); outline-offset: 3px; }
+  .status { margin: 0; min-height: 1.4em; font-weight: 700; font-size: .9rem; color: var(--muted); }
+  .note { margin: 0; font-size: .82rem; color: var(--accent); }
+
+  .list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+  .mem { display: flex; gap: 8px; align-items: stretch; animation: pop .4s cubic-bezier(.3,1.5,.5,1); }
+  .mem-main {
+    flex: 1; min-width: 0; display: grid; grid-template-columns: 14px minmax(0, 1fr); column-gap: 12px; row-gap: 2px; text-align: left;
+    font: inherit; color: inherit; cursor: pointer; padding: 12px 14px; border-radius: 16px;
+    background: var(--field); border: 2px solid transparent; transition: transform .15s, border-color .15s;
+  }
+  .mem-main:hover { transform: translateX(3px); border-color: var(--line); }
+  .mem-main:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .mem-main.on { border-color: var(--c); }
+  .dot { grid-row: 1 / span 2; width: 14px; height: 14px; border-radius: 50%; background: var(--c); margin-top: 5px; }
+  .mem-date { font-family: var(--font-display); font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .mem-text { overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .mem-del {
+    flex: none; font: inherit; font-size: .8rem; font-weight: 700; color: var(--muted); cursor: pointer;
+    background: transparent; border: 2px solid var(--line); border-radius: 14px; padding: 0 12px;
+  }
+  .mem-del:hover { border-color: var(--accent); color: var(--accent); }
+  .mem-del.sure { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+  .mem-del:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .none { color: var(--muted); margin: 0; }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes cloud { to { transform: translateX(calc(100vw + 260px)); } }
+  @keyframes cross { to { left: 108%; } }
+  @keyframes bob { from { transform: translateY(-14px) rotate(-6deg); } to { transform: translateY(14px) rotate(6deg); } }
+  @keyframes flap { from { transform: scaleX(1); } to { transform: scaleX(.25); } }
+  @keyframes sway { from { transform: rotate(-2.6deg); } to { transform: rotate(2.6deg); } }
+  @keyframes grow {
+    0% { transform: scale(.15, 0); opacity: 0; }
+    15% { opacity: 1; }
+    65% { transform: scale(1.08, 1.12); }
+    100% { transform: scale(1, 1); }
+  }
+  @keyframes wiggle { 0%,100% { transform: rotate(0) scale(1); } 20% { transform: rotate(-9deg) scale(1.08); } 45% { transform: rotate(8deg) scale(1.1); } 70% { transform: rotate(-4deg) scale(1.04); } }
+  @keyframes bye { to { transform: scale(.2, .05) rotate(14deg); opacity: 0; } }
+  @keyframes spark { from { transform: translate(0,0) scale(1) rotate(0); opacity: 1; } to { transform: translate(var(--dx), var(--dy)) scale(.2) rotate(240deg); opacity: 0; } }
+  @keyframes pop { from { transform: scale(.85) translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-6px); } 40% { transform: translateX(6px); } 60% { transform: translateX(-4px); } 80% { transform: translateX(4px); } }
+
+  @media (prefers-reduced-motion: reduce) {
+    .cloud, .bf, .sun::before, .flower .sway { animation: none; }
+    .bf { display: none; }
+    .flower .grow, .flower:hover svg, .spark, .bubble, .mem { animation-duration: .01ms; }
+  }
+</style>
+
+<div class="wrap">
+  <header>
+    <div>
+      <h1>My Little Memory Garden</h1>
+      <p class="tag">Every memory you save grows into a flower.</p>
+    </div>
+    <p class="count" id="count" aria-live="polite"></p>
+  </header>
+
+  <section class="garden" id="garden" aria-label="Your garden">
+    <div class="stars"></div>
+    <div class="sun"></div>
+    <div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <div class="hill back"></div><div class="hill back two"></div><div class="hill mid"></div><div class="ground"></div>
+    <div class="bf bf1" aria-hidden="true"><svg viewBox="0 0 34 30"><g class="wing"><ellipse cx="10" cy="11" rx="9" ry="10" fill="#ff8ab5"/><ellipse cx="11" cy="22" rx="6" ry="6" fill="#ffc2da"/><ellipse cx="24" cy="11" rx="9" ry="10" fill="#ff8ab5"/><ellipse cx="23" cy="22" rx="6" ry="6" fill="#ffc2da"/></g><rect x="16" y="6" width="2" height="19" rx="1" fill="#4a3b52"/></svg></div>
+    <div class="bf bf2" aria-hidden="true"><svg viewBox="0 0 34 30"><g class="wing"><ellipse cx="10" cy="11" rx="9" ry="10" fill="#8fc7ff"/><ellipse cx="11" cy="22" rx="6" ry="6" fill="#c9e4ff"/><ellipse cx="24" cy="11" rx="9" ry="10" fill="#8fc7ff"/><ellipse cx="23" cy="22" rx="6" ry="6" fill="#c9e4ff"/></g><rect x="16" y="6" width="2" height="19" rx="1" fill="#3b4b62"/></svg></div>
+    <div class="plot" id="plot"></div>
+    <div class="empty" id="empty">
+      <strong>Your garden is waiting</strong>
+      Write a memory below and the first flower will bloom right here.
+    </div>
+    <div class="bubble" id="bubble" role="dialog" aria-label="Memory" hidden>
+      <p class="b-date" id="b-date"></p>
+      <p class="b-text" id="b-text"></p>
+      <button class="x" id="b-close" type="button" aria-label="Close memory">&times;</button>
+    </div>
+  </section>
+
+  <div class="lower">
+    <section class="card">
+      <h2>Plant a memory</h2>
+      <form id="form" novalidate>
+        <div>
+          <label for="text">What do you want to remember?</label>
+          <textarea id="text" maxlength="500" placeholder="Sunday pancakes with everyone, the smell of rain on the road..."></textarea>
+          <div class="meta"><span class="err" id="err" role="alert"></span><span id="chars">0 / 500</span></div>
+        </div>
+        <div>
+          <label for="date">When did it happen?</label>
+          <input type="date" id="date">
+        </div>
+        <fieldset class="moods">
+          <legend class="lbl">How did it feel? (picks the flower's colour)</legend>
+        </fieldset>
+        <button class="plant" type="submit">Plant this memory</button>
+        <p class="status" id="status" aria-live="polite"></p>
+        <p class="note" id="note" hidden>Saving is switched off in this browser window, so these flowers will be gone when you close it.</p>
+      </form>
+    </section>
+
+    <section class="card">
+      <h2>Memories in bloom</h2>
+      <ul class="list" id="list"></ul>
+      <p class="none" id="none">Nothing planted yet. Your memories will be listed here, newest first.</p>
+    </section>
+  </div>
+</div>
+
+<script>
+(function () {
+  var KEY = 'my-little-memory-garden-v1';
+  var MOODS = {
+    happy:    { label: 'Happy',    color: '#ff6b9a' },
+    cozy:     { label: 'Cozy',     color: '#ff9f43' },
+    proud:    { label: 'Proud',    color: '#ffd23f' },
+    calm:     { label: 'Calm',     color: '#5aaaf5' },
+    grateful: { label: 'Grateful', color: '#a78bfa' },
+    silly:    { label: 'Silly',    color: '#2fcf9f' }
+  };
+  var $ = function (id) { return document.getElementById(id); };
+  var garden = $('garden'), plot = $('plot'), bubble = $('bubble');
+  var memories = [], selected = null, storageOK = true, sureTimer = null;
+  var reduced = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* ---------- storage ---------- */
+  function load() {
+    try {
+      var raw = localStorage.getItem(KEY);
+      var arr = raw ? JSON.parse(raw) : [];
+      if (!Array.isArray(arr)) return [];
+      return arr.filter(function (m) { return m && typeof m.id === 'string' && typeof m.text === 'string' && MOODS[m.mood]; });
+    } catch (e) { storageOK = false; return []; }
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(memories)); }
+    catch (e) { storageOK = false; }
+    $('note').hidden = storageOK;
+  }
+
+  /* ---------- helpers ---------- */
+  function todayStr() {
+    var d = new Date();
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function fmtDate(s) {
+    var p = String(s).split('-');
+    if (p.length !== 3) return s;
+    var d = new Date(+p[0], +p[1] - 1, +p[2]);
+    if (isNaN(d)) return s;
+    return d.toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  }
+  function rand(a, b) { return a + Math.random() * (b - a); }
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+  function scaleFor(y) { return 0.8 + (1 - (y - 3) / 19) * 0.5; }   /* nearer the front = bigger */
+
+  /* pick a spot that sits furthest from existing flowers */
+  function pickSpot() {
+    var best = null, bestD = -1;
+    for (var i = 0; i < 40; i++) {
+      var c = { x: rand(6, 94), y: rand(3, 22) };
+      var d = 999;
+      memories.forEach(function (m) {
+        d = Math.min(d, Math.hypot((m.x - c.x) * 1.7, (m.y - c.y) * 1.9));
+      });
+      if (d > bestD) { bestD = d; best = c; }
+    }
+    return best;
+  }
+
+  /* ---------- flower drawing ---------- */
+  function face(cx, cy, ink) {
+    return '<circle cx="' + (cx - 3.8) + '" cy="' + (cy - 1) + '" r="1.5" fill="' + ink + '"/>' +
+           '<circle cx="' + (cx + 3.8) + '" cy="' + (cy - 1) + '" r="1.5" fill="' + ink + '"/>' +
+           '<circle cx="' + (cx - 6.5) + '" cy="' + (cy + 3) + '" r="2" fill="#ff7a9c" opacity=".45"/>' +
+           '<circle cx="' + (cx + 6.5) + '" cy="' + (cy + 3) + '" r="2" fill="#ff7a9c" opacity=".45"/>' +
+           '<path d="M' + (cx - 3) + ' ' + (cy + 2.6) + ' Q' + cx + ' ' + (cy + 5.8) + ' ' + (cx + 3) + ' ' + (cy + 2.6) +
+           '" stroke="' + ink + '" stroke-width="1.4" fill="none" stroke-linecap="round"/>';
+  }
+  function flowerSVG(m) {
+    var c = MOODS[m.mood].color, mid = m.mood === 'proud' ? '#ff9f43' : '#ffe066', ink = '#3d2a2e', head = '', i, a;
+    if (m.kind === 0) {            /* daisy */
+      for (i = 0; i < 8; i++) head += '<ellipse cx="50" cy="28" rx="7.5" ry="14" fill="' + c + '" transform="rotate(' + (i * 45) + ' 50 45)"/>';
+      head += '<circle cx="50" cy="45" r="12" fill="' + mid + '"/>' + face(50, 45, ink);
+    } else if (m.kind === 1) {     /* tulip */
+      head = '<path d="M31 20 Q26 57 50 63 Q74 57 69 20 L59 33 L50 15 L41 33 Z" fill="' + c + '"/>' +
+             '<path d="M41 33 L50 15 L59 33 Q57 52 50 63 Q43 52 41 33Z" fill="#fff" opacity=".22"/>' + face(50, 44, ink);
+    } else if (m.kind === 2) {     /* pom-pom */
+      for (i = 0; i < 7; i++) {
+        a = (i * 360 / 7 - 90) * Math.PI / 180;
+        head += '<circle cx="' + (50 + 17 * Math.cos(a)).toFixed(1) + '" cy="' + (45 + 17 * Math.sin(a)).toFixed(1) + '" r="12" fill="' + c + '"/>';
+      }
+      head += '<circle cx="50" cy="45" r="13" fill="' + mid + '"/>' + face(50, 45, ink);
+    } else {                       /* star bloom */
+      for (i = 0; i < 5; i++) head += '<ellipse cx="50" cy="26" rx="10" ry="19" fill="' + c + '" transform="rotate(' + (i * 72) + ' 50 45)"/>';
+      head += '<circle cx="50" cy="45" r="11" fill="' + mid + '"/>' + face(50, 45, ink);
+    }
+    return '<svg viewBox="0 0 100 140" aria-hidden="true">' +
+      '<path class="stem" d="M50 140 C50 112 44 92 50 58" fill="none" stroke-width="4.5" stroke-linecap="round"/>' +
+      '<path class="leaf" d="M49 114 C34 114 26 102 24 94 C38 94 47 100 49 114Z"/>' +
+      '<path class="leaf" d="M50 100 C64 100 73 90 76 82 C62 82 52 88 50 100Z"/>' +
+      head + '</svg>';
+  }
+
+  /* ---------- garden ---------- */
+  function addFlower(m, delay) {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'flower';
+    b.dataset.id = m.id;
+    b.style.left = m.x + '%';
+    b.style.bottom = m.y + '%';
+    b.style.zIndex = String(100 - Math.round(m.y * 4));
+    b.style.setProperty('--s', scaleFor(m.y).toFixed(2));
+    b.style.setProperty('--d', (-rand(0, 4)).toFixed(2) + 's');
+    b.style.setProperty('--dur', rand(3.6, 5.6).toFixed(2) + 's');
+    b.style.setProperty('--gd', (delay || 0) + 'ms');
+    b.style.setProperty('--glow', MOODS[m.mood].color);
+    b.setAttribute('aria-label', 'Memory from ' + fmtDate(m.date) + ': ' + m.text.slice(0, 60));
+    b.innerHTML = '<span class="sway"><span class="grow">' + flowerSVG(m) + '</span></span>';
+    b.addEventListener('click', function (e) { e.stopPropagation(); burst(m); select(m.id); });
+    plot.appendChild(b);
+  }
+
+  function burst(m) {
+    if (reduced) return;
+    var el = plot.querySelector('[data-id="' + m.id + '"]');
+    var gh = garden.clientHeight, size = 66 * scaleFor(m.y) * 1.4;
+    var bottom = gh * m.y / 100 + size * 0.68;
+    for (var i = 0; i < 12; i++) {
+      var s = document.createElement('span');
+      s.className = 'spark';
+      s.style.left = m.x + '%';
+      s.style.bottom = bottom + 'px';
+      s.style.background = i % 3 === 0 ? '#fff' : MOODS[m.mood].color;
+      var ang = rand(0, Math.PI * 2), dist = rand(28, 70);
+      s.style.setProperty('--dx', Math.cos(ang) * dist + 'px');
+      s.style.setProperty('--dy', -Math.abs(Math.sin(ang)) * dist - 10 + 'px');
+      garden.appendChild(s);
+      setTimeout(function (n) { n.remove(); }, 1000, s);
+    }
+  }
+
+  function select(id) {
+    var m = memories.find(function (x) { return x.id === id; });
+    if (!m) { closeBubble(); return; }
+    selected = id;
+    plot.querySelectorAll('.flower').forEach(function (f) { f.classList.toggle('on', f.dataset.id === id); });
+    $('b-date').textContent = fmtDate(m.date);
+    $('b-text').textContent = m.text;
+    bubble.hidden = false;
+    var gw = garden.clientWidth, w = Math.min(290, gw - 24);
+    bubble.style.width = w + 'px';
+    bubble.style.left = Math.max(12, Math.min(gw - w - 12, m.x / 100 * gw - w / 2)) + 'px';
+    bubble.style.animation = 'none'; void bubble.offsetWidth; bubble.style.animation = '';
+    renderList();
+  }
+  function closeBubble() {
+    selected = null; bubble.hidden = true;
+    plot.querySelectorAll('.flower.on').forEach(function (f) { f.classList.remove('on'); });
+    renderList();
+  }
+  $('b-close').addEventListener('click', closeBubble);
+  garden.addEventListener('click', function (e) { if (!bubble.contains(e.target)) closeBubble(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && selected) closeBubble(); });
+
+  /* ---------- list + counts ---------- */
+  function renderList() {
+    var list = $('list');
+    var sorted = memories.slice().sort(function (a, b) {
+      return a.date < b.date ? 1 : a.date > b.date ? -1 : b.created - a.created;
+    });
+    list.innerHTML = '';
+    sorted.forEach(function (m) {
+      var li = document.createElement('li'); li.className = 'mem';
+      li.style.setProperty('--c', MOODS[m.mood].color);
+      var main = document.createElement('button');
+      main.type = 'button'; main.className = 'mem-main' + (m.id === selected ? ' on' : '');
+      main.innerHTML = '<span class="dot"></span><span class="mem-date"></span><span class="mem-text"></span>';
+      main.querySelector('.mem-date').textContent = fmtDate(m.date) + ' · ' + MOODS[m.mood].label;
+      main.querySelector('.mem-text').textContent = m.text;
+      main.addEventListener('click', function () {
+        select(m.id);
+        var f = plot.querySelector('[data-id="' + m.id + '"]');
+        if (f) { burst(m); garden.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' }); }
+      });
+      var del = document.createElement('button');
+      del.type = 'button'; del.className = 'mem-del'; del.textContent = 'Remove';
+      del.setAttribute('aria-label', 'Remove memory from ' + fmtDate(m.date));
+      del.addEventListener('click', function () {
+        if (!del.classList.contains('sure')) {
+          del.classList.add('sure'); del.textContent = 'Sure?';
+          clearTimeout(sureTimer);
+          sureTimer = setTimeout(function () { del.classList.remove('sure'); del.textContent = 'Remove'; }, 3000);
+          return;
+        }
+        removeMemory(m.id);
+      });
+      li.appendChild(main); li.appendChild(del);
+      list.appendChild(li);
+    });
+    $('none').hidden = memories.length > 0;
+    $('empty').hidden = memories.length > 0;
+    var n = memories.length;
+    $('count').innerHTML = n === 0 ? 'No flowers yet' : '<b>' + n + '</b> ' + (n === 1 ? 'flower' : 'flowers') + ' in bloom';
+  }
+
+  function removeMemory(id) {
+    var f = plot.querySelector('[data-id="' + id + '"]');
+    memories = memories.filter(function (m) { return m.id !== id; });
+    save();
+    if (selected === id) { selected = null; bubble.hidden = true; }
+    if (f) { f.classList.add('bye'); setTimeout(function () { f.remove(); }, reduced ? 0 : 550); }
+    renderList();
+    setStatus('The flower floated away.');
+  }
+
+  /* ---------- form ---------- */
+  var moodBox = document.querySelector('.moods');
+  Object.keys(MOODS).forEach(function (k, i) {
+    var l = document.createElement('label'); l.className = 'mood'; l.style.setProperty('--c', MOODS[k].color);
+    l.innerHTML = '<input type="radio" name="mood" value="' + k + '"' + (i === 0 ? ' checked' : '') + '><span></span>';
+    l.querySelector('span').textContent = MOODS[k].label;
+    l.style.margin = '0';
+    moodBox.appendChild(l);
+  });
+
+  var text = $('text'), dateEl = $('date');
+  dateEl.value = todayStr();
+  text.addEventListener('input', function () { $('chars').textContent = text.value.length + ' / 500'; $('err').textContent = ''; });
+  var statusTimer;
+  function setStatus(msg) {
+    $('status').textContent = msg;
+    clearTimeout(statusTimer);
+    statusTimer = setTimeout(function () { $('status').textContent = ''; }, 4000);
+  }
+
+  $('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var t = text.value.trim();
+    if (!t) {
+      $('err').textContent = 'Write a few words first.';
+      text.classList.remove('shake'); void text.offsetWidth; text.classList.add('shake');
+      text.focus(); return;
+    }
+    var spot = pickSpot();
+    var m = {
+      id: uid(), text: t, date: dateEl.value || todayStr(),
+      mood: (document.querySelector('input[name="mood"]:checked') || {}).value || 'happy',
+      kind: Math.floor(Math.random() * 4), x: +spot.x.toFixed(1), y: +spot.y.toFixed(1), created: Date.now()
+    };
+    memories.push(m);
+    save();
+    addFlower(m, 0);
+    renderList();
+    closeBubbleQuiet();
+    setTimeout(function () { burst(m); }, reduced ? 0 : 500);
+    garden.scrollIntoView({ block: 'nearest', behavior: reduced ? 'auto' : 'smooth' });
+    text.value = ''; $('chars').textContent = '0 / 500'; dateEl.value = todayStr();
+    setStatus('A new flower bloomed in your garden.');
+  });
+  function closeBubbleQuiet() {
+    selected = null; bubble.hidden = true;
+    plot.querySelectorAll('.flower.on').forEach(function (f) { f.classList.remove('on'); });
+  }
+
+  /* ---------- start ---------- */
+  memories = load();
+  $('note').hidden = storageOK;
+  memories.forEach(function (m, i) { addFlower(m, Math.min(i * 90, 1200)); });
+  renderList();
+})();
+</script>
+
+</body></html>
